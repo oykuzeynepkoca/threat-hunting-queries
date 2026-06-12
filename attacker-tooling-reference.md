@@ -1,6 +1,6 @@
 # Attacker Tooling Reference
 
-Common offensive tools encountered in threat hunting engagements — with detection notes and associated artifacts.
+Common offensive tools — with detection notes and associated artifacts.
 
 ---
 
