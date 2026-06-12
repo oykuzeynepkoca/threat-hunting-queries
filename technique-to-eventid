@@ -1,0 +1,105 @@
+# MITRE ATT&CK → Event ID Mapping
+
+Quick reference for mapping ATT&CK techniques to the Windows/Sysmon events that expose them.
+
+---
+
+## Initial Access
+
+| Technique | ID | Key Event IDs | Notes |
+|-----------|-----|---------------|-------|
+| Exploit Public-Facing Application | T1190 | Sysmon 1, Sysmon 3, Sysmon 11 | `w3wp.exe` spawning child processes |
+| Phishing: Spearphishing Attachment | T1566.001 | Sysmon 1, Sysmon 11 | Office spawning script interpreters |
+| Valid Accounts | T1078 | 4624, 4625, 4776 | Successful logons from unusual sources |
+
+---
+
+## Execution
+
+| Technique | ID | Key Event IDs | Notes |
+|-----------|-----|---------------|-------|
+| PowerShell | T1059.001 | Sysmon 1, 4104 | `-EncodedCommand`, `IEX`, `DownloadString` |
+| Windows Command Shell | T1059.003 | Sysmon 1 | `cmd.exe` with suspicious parent |
+| WMI | T1047 | Sysmon 1, 4688 | `wmiprvse.exe` spawning commands |
+| Scheduled Task Execution | T1053.005 | Sysmon 1, 4698, 4699, 4702 | Task XML written to `C:\Windows\System32\Tasks\` |
+| Service Execution | T1569.002 | 7045, Sysmon 1 | New service installed and started |
+| MSSQL xp_cmdshell | T1059.003 | Sysmon 1 | `sqlservr.exe` → `cmd.exe` chain |
+
+---
+
+## Persistence
+
+| Technique | ID | Key Event IDs | Notes |
+|-----------|-----|---------------|-------|
+| Scheduled Task/Job | T1053.005 | Sysmon 11, 4698 | File created in `Tasks\` directory |
+| Registry Run Keys | T1547.001 | Sysmon 13 | Writes to `CurrentVersion\Run` |
+| Create/Modify Service | T1543.003 | 7045, Sysmon 13 | New service with suspicious binary path |
+| Boot/Logon Autostart | T1547 | Sysmon 13 | Autorun registry keys |
+
+---
+
+## Privilege Escalation
+
+| Technique | ID | Key Event IDs | Notes |
+|-----------|-----|---------------|-------|
+| Token Impersonation | T1134 | 4624, 4672 | User transitions to SYSTEM |
+| Access Token Manipulation | T1134.001 | 4672 | SeDebugPrivilege, SeImpersonatePrivilege |
+| Abuse Elevation Control | T1548 | 4624, 4672 | UAC bypass patterns |
+
+---
+
+## Defense Evasion
+
+| Technique | ID | Key Event IDs | Notes |
+|-----------|-----|---------------|-------|
+| Clear Windows Event Logs | T1070.001 | 1102, 104 | Security/System log cleared |
+| Masquerading | T1036 | Sysmon 1 | `svchost.exe` from non-standard path |
+| Obfuscated Files | T1027 | 4104, Sysmon 1 | Base64, XOR, `-EncodedCommand` |
+| Process Injection | T1055 | Sysmon 1, 4104 | `VirtualAllocEx`, `WriteProcessMemory` |
+| Timestomping | T1070.006 | Sysmon 11 | Creation time older than log timestamp |
+| Indicator Removal on Host | T1070 | 1102, 104 | Log and artifact cleanup |
+
+---
+
+## Credential Access
+
+| Technique | ID | Key Event IDs | Notes |
+|-----------|-----|---------------|-------|
+| LSASS Memory (Mimikatz) | T1003.001 | Sysmon 1, 4672 | `sekurlsa::logonpasswords` |
+| DCSync | T1003.006 | 4662 | Control Access on domain replication GUIDs |
+| Brute Force / Password Spray | T1110.003 | 4625, 4776 | Multiple failed logons across accounts |
+| Credentials in Files | T1552.001 | Sysmon 1, 11 | `findstr` for password strings |
+| Browser Credentials | T1555.003 | Sysmon 11 | Access to `Chrome\Login Data` |
+
+---
+
+## Lateral Movement
+
+| Technique | ID | Key Event IDs | Notes |
+|-----------|-----|---------------|-------|
+| SMB / Windows Admin Shares | T1021.002 | 4624 (Type 3), Zeek smb_mapping | ADMIN$, C$, IPC$ access |
+| Windows Remote Management | T1021.006 | Sysmon 3 (5985/5986), Sysmon 1 | `wsmprovhost.exe` child processes |
+| Pass the Hash | T1550.002 | 4624 (Type 3, NtLmSsp) | Network logon with NtLmSsp |
+| Remote Service | T1021.002 | 7045, Sysmon 1 | Service created on remote host |
+
+---
+
+## Discovery
+
+| Technique | ID | Key Event IDs | Notes |
+|-----------|-----|---------------|-------|
+| Domain Trusts Discovery | T1482 | Sysmon 1 | `nltest /domain_trusts` |
+| Remote System Discovery | T1018 | Sysmon 1, Zeek | `net view`, SharpHound/BloodHound |
+| Account Discovery | T1087 | Sysmon 1 | `net user`, `net localgroup administrators` |
+
+---
+
+## Exfiltration & C2
+
+| Technique | ID | Key Event IDs | Notes |
+|-----------|-----|---------------|-------|
+| Exfiltration Over Web Service | T1567 | Sysmon 3, Sysmon 1 | WebDAV via `net use @80` |
+| Exfiltration Over SMB | T1048.003 | Sysmon 3 | Outbound SMB to external IP |
+| Encrypted Channel | T1573 | Sysmon 3 | C2 over HTTPS |
+| Non-Standard Port | T1571 | Sysmon 3 | C2 on port 8000, 4444, etc. |
+| DNS C2 | T1071.004 | Zeek dns | High-entropy or low-frequency domain queries |
