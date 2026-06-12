@@ -88,20 +88,38 @@ index=your_sysmon_index
 
 ---
 
-### 6. Token Impersonation / RottenPotato Pattern
+### 6. Unusual Process Creation as SYSTEM
 
-Privilege escalation via token impersonation shows a user context transition to `NT AUTHORITY\SYSTEM`.
+Processes unexpectedly created under the `NT AUTHORITY\SYSTEM` security context may indicate privilege escalation, token abuse, malicious service execution, or legitimate administrative activity.
+
 
 ```spl
 index=your_sysmon_index
     EventCode=1
     User="NT AUTHORITY\\SYSTEM"
-    NOT ParentImage="*\\services.exe*"
-    NOT ParentImage="*\\wininit.exe*"
-    NOT Image="*\\MsMpEng.exe*"
-| table _time, ComputerName, Image, CommandLine, ParentImage, ParentCommandLine
-| sort _time
+    NOT (
+        ParentImage="*\\services.exe" OR
+        ParentImage="*\\wininit.exe" OR
+        ParentImage="*\\smss.exe"
+    )
+    (
+        Image="*\\cmd.exe" OR
+        Image="*\\powershell.exe" OR
+        Image="*\\pwsh.exe" OR
+        Image="*\\wscript.exe" OR
+        Image="*\\cscript.exe" OR
+        Image="*\\mshta.exe" OR
+        Image="*\\rundll32.exe" OR
+        Image="*\\regsvr32.exe" OR
+        Image="*\\Users\\*" OR
+        Image="*\\Temp\\*" OR
+        Image="*\\ProgramData\\*"
+    )
+| table _time, ComputerName, User, Image, CommandLine, ParentImage,
+        ParentCommandLine, ProcessGuid, ParentProcessGuid
+| sort 0 _time
 ```
+
 
 ---
 
